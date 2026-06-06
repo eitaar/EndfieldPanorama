@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.quepierts.endfieldpanorama.earlywindow.ResourceManager;
+import net.quepierts.endfieldpanorama.earlywindow.audio.AudioManager;
 import net.quepierts.endfieldpanorama.earlywindow.scene.RenderScene;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,6 +18,7 @@ public final class EndfieldPanoramaRenderer {
 
     private RenderScene scene;
     private ResourceManager manager;
+    private AudioManager audioManager;
 
     private boolean triggered;
     private float triggerTimer;
@@ -26,9 +28,10 @@ public final class EndfieldPanoramaRenderer {
         this.mainTarget         = minecraft.getMainRenderTarget();
     }
 
-    public void setup(RenderScene scene, ResourceManager manager) {
+    public void setup(RenderScene scene, ResourceManager manager, AudioManager audioManager) {
         this.scene = scene;
         this.manager = manager;
+        this.audioManager = audioManager;
     }
 
     public void update(float partialTick) {
@@ -50,6 +53,10 @@ public final class EndfieldPanoramaRenderer {
         this.scene.render(delta, () -> this.mainTarget.bindWrite(false));
 
         VertexBuffer.unbind();
+
+        if (this.audioManager != null) {
+            this.audioManager.update(delta);
+        }
     }
 
     public void resize(int width, int height) {
@@ -60,6 +67,10 @@ public final class EndfieldPanoramaRenderer {
 
     public void destroy() {
         this.manager.free();
+        if (this.audioManager != null) {
+            this.audioManager.dispose();
+            this.audioManager = null;
+        }
     }
 
     public static void setup() {

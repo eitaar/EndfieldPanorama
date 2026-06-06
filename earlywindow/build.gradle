@@ -26,6 +26,15 @@ repositories {
 
 def lwjglVersion = '3.3.3'
 
+// Match the main module and the Minecraft 1.21.1 runtime (Java 21). Without this the
+// module compiles to whatever JDK runs Gradle, producing bytecode the main module (and
+// the game at runtime) can't load.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 dependencies {
     compileOnly group: 'org.projectlombok', name: 'lombok', version: lombok_version
     annotationProcessor group: 'org.projectlombok', name: 'lombok', version: lombok_version
@@ -37,6 +46,7 @@ dependencies {
 
     compileOnly group: 'org.lwjgl', name: 'lwjgl-glfw', version: lwjglVersion
     compileOnly group: 'org.lwjgl', name: 'lwjgl-opengl', version: lwjglVersion
+    compileOnly group: 'org.lwjgl', name: 'lwjgl-openal', version: lwjglVersion
     compileOnly group: 'org.lwjgl', name: 'lwjgl-stb', version: lwjglVersion
     compileOnly group: 'org.lwjgl', name: 'lwjgl-jemalloc', version: lwjglVersion
     compileOnly group: 'org.lwjgl', name: 'lwjgl-tinyfd', version: lwjglVersion
