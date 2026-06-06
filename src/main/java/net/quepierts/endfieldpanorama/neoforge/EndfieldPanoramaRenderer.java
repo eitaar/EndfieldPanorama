@@ -10,6 +10,19 @@ import org.jetbrains.annotations.NotNull;
 
 public final class EndfieldPanoramaRenderer {
 
+    /**
+     * Hard cap on a single frame's scene-time advance (~100 ms). Absorbs the delta spike that
+     * follows a one-off stall (notably the scene rebuild at the loading->title handoff), which
+     * would otherwise lurch the BEGIN->TRANSITION blend into a broken pose for a moment.
+     */
+    public static final float MAX_DELTA = 0.1f;
+
+    /**
+     * Title-screen playback-speed trim. 1.0 = real time; lower = slower walk.
+     * Tuned down slightly because the real-time title walk read a touch faster than the reference.
+     */
+    private static final float TITLE_SPEED = 0.9f;
+
     private static EndfieldPanoramaRenderer instance;
 
     private final RenderTarget  mainTarget;
@@ -35,7 +48,10 @@ public final class EndfieldPanoramaRenderer {
     }
 
     public void update(float partialTick) {
-        this.cachedPartialTick = partialTick * 0.05f;
+        // Convert MC's realtime delta-ticks into scene seconds, clamp stall-induced spikes so the
+        // animation can't jump into a broken pose, then apply the title playback-speed trim.
+        float delta = Math.min(partialTick * 0.05f, MAX_DELTA);
+        this.cachedPartialTick = delta * TITLE_SPEED;
     }
 
     public void renderScene() {
@@ -46,6 +62,10 @@ public final class EndfieldPanoramaRenderer {
             if (this.triggerTimer <= 0.0f) {
                 this.triggered = true;
                 this.scene.trigger();
+                // Start the BGM crossfade in lock-step with the visual transition.
+                if (this.audioManager != null) {
+                    this.audioManager.startCrossfade(2.0f);
+                }
             }
         }
 

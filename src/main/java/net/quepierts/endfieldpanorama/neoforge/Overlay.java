@@ -57,10 +57,14 @@ public final class Overlay extends LoadingOverlay {
         }
 
         RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
-        this.scene.render(partialTick * 0.05f, () -> target.bindWrite(false));
+        // Clamp the per-frame delta: the first frame here runs the heavy scene rebuild
+        // (window.getScene().duplicate), so the following frame's partialTick can spike and
+        // jerk the animation. No title-speed trim during loading — that applies on the title only.
+        float delta = Math.min(partialTick * 0.05f, EndfieldPanoramaRenderer.MAX_DELTA);
+        this.scene.render(delta, () -> target.bindWrite(false));
 
         if (this.audioManager != null) {
-            this.audioManager.update(partialTick * 0.05f);
+            this.audioManager.update(delta);
         }
 
         long millis = Util.getMillis();
@@ -71,10 +75,9 @@ public final class Overlay extends LoadingOverlay {
 
         if (!this.triggered && fadeOutTimer > 2.0f) {
             this.triggered = true;
+            // Arms the visual transition; the BGM crossfade is started in lock-step with it
+            // by EndfieldPanoramaRenderer when scene.trigger() actually fires.
             EndfieldPanoramaRenderer.getInstance().trigger();
-            if (this.audioManager != null) {
-                this.audioManager.startCrossfade(2.0f); // match the scene TRANSITION duration
-            }
         }
     }
 
