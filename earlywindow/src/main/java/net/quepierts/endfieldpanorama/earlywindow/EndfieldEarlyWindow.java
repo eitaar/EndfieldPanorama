@@ -5,6 +5,7 @@ import lombok.Getter;
 import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
 import net.neoforged.neoforgespi.earlywindow.ImmediateWindowProvider;
+import net.quepierts.endfieldpanorama.earlywindow.audio.AudioManager;
 import net.quepierts.endfieldpanorama.earlywindow.scene.RenderScene;
 import net.quepierts.endfieldpanorama.earlywindow.render.pipeline.FrameBuffer;
 import org.jetbrains.annotations.NotNull;
@@ -93,6 +94,9 @@ public final class EndfieldEarlyWindow implements ImmediateWindowProvider {
     @Getter
     private RenderScene scene;
     private FrameBuffer mainTarget;
+
+    @Getter
+    private AudioManager audioManager;
 
     private MinecraftProfile profile;
 
@@ -457,6 +461,14 @@ public final class EndfieldEarlyWindow implements ImmediateWindowProvider {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glfwMakeContextCurrent(0);
+
+        // Best-effort BGM playback that survives the handoff to the main mod.
+        // Set up before scheduling the render tick so the first tick sees a non-null manager.
+        this.audioManager = new AudioManager();
+        this.audioManager.init();
+        this.audioManager.playLoading();
+        this.manager.register(this.audioManager);
+
         this.windowTick = renderScheduler.scheduleAtFixedRate(this::renderThreadFunc, 50, 50, TimeUnit.MILLISECONDS);
 //        this.performanceTick = renderScheduler.scheduleAtFixedRate(performanceInfo::update, 0, 500, TimeUnit.MILLISECONDS);
         // schedule a 50 ms ticker to try and smooth out the rendering
@@ -491,6 +503,10 @@ public final class EndfieldEarlyWindow implements ImmediateWindowProvider {
             this.draw(0.05f);
             this.mainTarget.unbind();
             this.mainTarget.draw(this.fbWidth, this.fbHeight);
+
+            if (this.audioManager != null) {
+                this.audioManager.update(0.05f);
+            }
 
             glfwSwapBuffers(window);
         } catch (Exception e) {

@@ -31,6 +31,10 @@ atlassian-ide-plugin.xml
 *.tar.gz
 *.rar
 
+# BGM audio — bundled into the JAR at build time, but never tracked (license/size).
+# Supply your own loading.ogg / title.ogg under earlywindow/src/main/resources/audio/.
+*.ogg
+
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 
